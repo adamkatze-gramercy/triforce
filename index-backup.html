@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triforce Game</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* Team Entry Screen */
+        .team-entry {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #0f0f23, #1a1a2e);
+        }
+        
+        .team-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            padding: 15px 25px;
+            font-size: 24px;
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            min-width: 300px;
+        }
+        
+        .begin-btn {
+            background: linear-gradient(45deg, #00ffff, #ff00ff);
+            border: none;
+            border-radius: 10px;
+            padding: 15px 40px;
+            font-size: 20px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .begin-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Holding Screen */
+        .holding-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+        }
+        
+        .scoring-panel {
+            background: rgba(0, 30, 60, 0.8);
+            border: 2px solid #00ffff;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .scoring-title {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: white;
+        }
+        
+        .scoring-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 15px 0;
+            font-size: 24px;
+            min-width: 300px;
+        }
+        
+        .circle-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 15px;
+        }
+        
+        .blue-circle { background: radial-gradient(circle, #00ffff, #0088cc); }
+        .yellow-circle { background: radial-gradient(circle, #ffff00, #cc8800); }
+        .purple-circle { background: radial-gradient(circle, #ff00ff, #8800cc); }
+        .triforce-icon { 
+            width: 30px; 
+            height: 30px; 
+            background: linear-gradient(45deg, #00ffff, #ffff00, #ff00ff);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+        }
+        
+        .start-instruction {
+            font-size: 24px;
+            color: #00ffff;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Game Screen */
+        .game-screen {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"><defs><radialGradient id="brain" cx="50%" cy="40%" r="60%"><stop offset="0%" style="stop-color:%23ff69b4;stop-opacity:0.3"/><stop offset="50%" style="stop-color:%234169e1;stop-opacity:0.6"/><stop offset="100%" style="stop-color:%23000033;stop-opacity:0.9"/></radialGradient></defs><rect width="100%" height="100%" fill="url(%23brain)"/><path d="M960 200 Q800 300 850 500 Q900 600 960 650 Q1020 600 1070 500 Q1120 300 960 200" fill="rgba(255,105,180,0.2)"/><path d="M960 250 Q820 320 860 480 Q910 570 960 610 Q1010 570 1060 480 Q1100 320 960 250" fill="rgba(65,105,225,0.3)"/></svg>') center/cover;
+        }
+        
+        .game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 2px solid #00ffff;
+        }
+        
+        .triforce-indicators {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .triforce-indicator {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #333;
+            transition: all 0.3s;
+        }
+        
+        .triforce-indicator.active {
+            border-color: white;
+            box-shadow: 0 0 20px currentColor;
+        }
+        
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .timer {
+            font-size: 28px;
+            font-weight: bold;
+            color: #00ffff;
+        }
+        
+        .bottom-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.4);
+            border-top: 2px solid #00ffff;
+        }
+        
+        .control-circles {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            gap: 100px;
+        }
+        
+        .control-circle {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid;
+            transition: all 0.3s;
+        }
+        
+        .control-circle.blue { border-color: #00ffff; }
+        .control-circle.yellow { border-color: #ffff00; }
+        .control-circle.purple { border-color: #ff00ff; }
+        
+        .key-label {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .floating-circle {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid;
+            transition: all 0.3s;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .control-circle {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid;
+            transition: all 0.3s;
+        }
+        
+        .light-beam {
+            position: absolute;
+            bottom: 120px;
+            width: 10px;
+            height: 0;
+            background: linear-gradient(to top, currentColor, transparent);
+            transition: height 0.3s;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .light-beam.active {
+            height: 300px;
+        }
+        
+        .triforce-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+        }
+        
+        .triforce-complete {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #00ffff, #ffff00, #ff00ff);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            animation: triforceGlow 1s ease-in-out infinite alternate;
+        }
+        
+        @keyframes triforceGlow {
+            from { filter: brightness(1) drop-shadow(0 0 20px currentColor); }
+            to { filter: brightness(1.5) drop-shadow(0 0 40px currentColor); }
+        }
+        
+        /* End Screen */
+        .end-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+        }
+        
+        .stats-panel {
+            background: rgba(0, 30, 60, 0.8);
+            border: 2px solid #00ffff;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            min-width: 400px;
+        }
+        
+        .stats-title {
+            font-size: 36px;
+            background: linear-gradient(45deg, #00ffff, #ffff00, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+        }
+        
+        .stat-row {
+            margin: 20px 0;
+            font-size: 24px;
+        }
+        
+        .stat-label {
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: white;
+            font-size: 28px;
+        }
+        
+        /* Admin Panel */
+        .admin-panel {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 12px;
+        }
+        
+        .admin-control {
+            margin: 5px 0;
+        }
+        
+        .admin-control input {
+            width: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #333;
+            color: white;
+            padding: 2px 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="game-container">
+            <!-- Team Entry Screen -->
+            <div v-if="currentScreen === 'entry'" class="team-entry">
+                <h1 style="font-size: 48px; margin-bottom: 40px; color: #00ffff;">TRIFORCE CHALLENGE</h1>
+                <input 
+                    v-model="teamName" 
+                    class="team-input" 
+                    placeholder="Enter Team Name"
+                    @keyup.enter="startGame"
+                >
+                <button 
+                    @click="startGame" 
+                    class="begin-btn"
+                    :disabled="!teamName.trim()"
+                >
+                    BEGIN
+                </button>
+            </div>
+            
+            <!-- Holding/Rules Screen -->
+            <div v-if="currentScreen === 'holding'" class="holding-screen">
+                <div class="scoring-panel">
+                    <div class="scoring-title">TARGET SCORING</div>
+                    <div class="scoring-item">
+                        <div style="display: flex; align-items: center;">
+                            <div class="circle-icon blue-circle"></div>
+                            = 10 PTS
+                        </div>
+                    </div>
+                    <div class="scoring-item">
+                        <div style="display: flex; align-items: center;">
+                            <div class="circle-icon yellow-circle"></div>
+                            = 10 PTS
+                        </div>
+                    </div>
+                    <div class="scoring-item">
+                        <div style="display: flex; align-items: center;">
+                            <div class="circle-icon purple-circle"></div>
+                            = 10 PTS
+                        </div>
+                    </div>
+                    <div class="scoring-item">
+                        <div style="display: flex; align-items: center;">
+                            <div class="triforce-icon"></div>
+                            = 30 PTS
+                        </div>
+                    </div>
+                </div>
+                <div class="start-instruction">TAP ANY BUTTON TO GET STARTED</div>
+            </div>
+            
+            <!-- Game Screen -->
+            <div v-if="currentScreen === 'game'" class="game-screen">
+                <div class="game-ui">
+                    <!-- Top Bar -->
+                    <div class="top-bar">
+                        <div class="triforce-indicators">
+                            <div 
+                                class="triforce-indicator blue-circle"
+                                :class="{ active: triforceProgress >= 1 }"
+                            ></div>
+                            <div 
+                                class="triforce-indicator yellow-circle"
+                                :class="{ active: triforceProgress >= 2 }"
+                            ></div>
+                            <div 
+                                class="triforce-indicator purple-circle"
+                                :class="{ active: triforceProgress >= 3 }"
+                            ></div>
+                        </div>
+                        <div class="score">{{ score }} POINTS</div>
+                        <div class="timer">{{ Math.ceil(timeRemaining / 1000) }}:{{ String(Math.floor((timeRemaining % 1000) / 10)).padStart(2, '0') }}</div>
+                    </div>
+                    
+                    <!-- Floating Circles -->
+                    <div 
+                        v-for="circle in activeCircles" 
+                        :key="circle.id"
+                        class="floating-circle"
+                        :class="circle.color"
+                        :style="{ 
+                            top: circle.y + 'px', 
+                            left: circle.x + 'px',
+                            borderColor: getCircleColor(circle.color)
+                        }"
+                    ></div>
+                    
+                    <!-- Light Beams -->
+                    <div class="bottom-bar">
+                        <div class="control-circles">
+                            <div 
+                                class="control-circle blue" 
+                                style="position: absolute; bottom: 30px;"
+                                :style="{ left: (controlGroupPosition.x + 0) + 'px' }"
+                            >
+                                <div class="key-label">A</div>
+                                <div 
+                                    class="light-beam"
+                                    :class="{ active: lightBeams.blue }"
+                                    style="color: #00ffff;"
+                                ></div>
+                            </div>
+                            <div 
+                                class="control-circle yellow" 
+                                style="position: absolute; bottom: 30px;"
+                                :style="{ left: (controlGroupPosition.x + 100) + 'px' }"
+                            >
+                                <div class="key-label">S</div>
+                                <div 
+                                    class="light-beam"
+                                    :class="{ active: lightBeams.yellow }"
+                                    style="color: #ffff00;"
+                                ></div>
+                            </div>
+                            <div 
+                                class="control-circle purple" 
+                                style="position: absolute; bottom: 30px;"
+                                :style="{ left: (controlGroupPosition.x + 200) + 'px' }"
+                            >
+                                <div class="key-label">D</div>
+                                <div 
+                                    class="light-beam"
+                                    :class="{ active: lightBeams.purple }"
+                                    style="color: #ff00ff;"
+                                ></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Triforce Display -->
+                    <div v-if="triforceComplete" class="triforce-display">
+                        <div class="triforce-complete"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- End Screen -->
+            <div v-if="currentScreen === 'end'" class="end-screen">
+                <div class="stats-panel">
+                    <div class="stats-title">YOUR STATS</div>
+                    <div class="stat-row">
+                        <div class="stat-label">TEAM</div>
+                        <div class="stat-value">{{ teamName }}</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">TOTAL POINTS</div>
+                        <div class="stat-value">{{ score }} pts</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">TRI-FORCE RESPONSES</div>
+                        <div class="stat-value">{{ triforceCompletions }} completed</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Admin Panel -->
+            <div v-if="adminMode" class="admin-panel">
+                <div class="admin-control">
+                    Game Time: <input v-model.number="gameSettings.duration" type="number"> ms
+                </div>
+                <div class="admin-control">
+                    Circle Timeout: <input v-model.number="gameSettings.circleTimeout" type="number"> ms
+                </div>
+                <div class="admin-control">
+                    Spawn Rate: <input v-model.number="gameSettings.spawnRate" type="number"> ms
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                currentScreen: 'entry',
+                teamName: '',
+                score: 0,
+                timeRemaining: 60000,
+                triforceProgress: 0,
+                triforceComplete: false,
+                triforceCompletions: 0,
+                activeCircles: [],
+                lightBeams: {
+                    blue: false,
+                    yellow: false,
+                    purple: false
+                },
+                controlGroupPosition: {
+                    x: 0,
+                    direction: 1
+                },
+                gameTimer: null,
+                spawnTimer: null,
+                animationTimer: null,
+                circleIdCounter: 0,
+                adminMode: false,
+                gameSettings: {
+                    duration: 60000,
+                    circleTimeout: 3000,
+                    spawnRate: 2000
+                },
+                expectedSequence: ['blue', 'yellow', 'purple'],
+                currentSequenceIndex: 0
+            },
+            mounted() {
+                document.addEventListener('keydown', this.handleKeyPress);
+                const urlParams = new URLSearchParams(window.location.search);
+                this.adminMode = urlParams.has('admin');
+            },
+            methods: {
+                startGame() {
+                    if (this.teamName.trim()) {
+                        this.currentScreen = 'holding';
+                    }
+                },
+                
+                startGameplay() {
+                    this.currentScreen = 'game';
+                    this.timeRemaining = this.gameSettings.duration;
+                    this.score = 0;
+                    this.triforceProgress = 0;
+                    this.triforceComplete = false;
+                    this.triforceCompletions = 0;
+                    this.activeCircles = [];
+                    this.currentSequenceIndex = 0;
+                    
+                    // Initialize control group position
+                    this.controlGroupPosition.x = window.innerWidth / 2 - 150;
+                    
+                    this.gameTimer = setInterval(() => {
+                        this.timeRemaining -= 100;
+                        if (this.timeRemaining <= 0) {
+                            this.endGame();
+                        }
+                    }, 100);
+                    
+                    this.spawnTimer = setInterval(() => {
+                        this.spawnCircle();
+                    }, this.gameSettings.spawnRate);
+                    
+                    this.animationTimer = setInterval(() => {
+                        this.updateControlCircles();
+                        this.updateFloatingCircles();
+                    }, 16);
+                },
+                
+                endGame() {
+                    clearInterval(this.gameTimer);
+                    clearInterval(this.spawnTimer);
+                    clearInterval(this.animationTimer);
+                    this.currentScreen = 'end';
+                },
+                
+                handleKeyPress(event) {
+                    if (this.currentScreen === 'holding') {
+                        this.startGameplay();
+                        return;
+                    }
+                    
+                    if (this.currentScreen !== 'game') return;
+                    
+                    const key = event.key.toLowerCase();
+                    let color;
+                    
+                    switch (key) {
+                        case 'a':
+                            color = 'blue';
+                            break;
+                        case 's':
+                            color = 'yellow';
+                            break;
+                        case 'd':
+                            color = 'purple';
+                            break;
+                        default:
+                            return;
+                    }
+                    
+                    this.activateBeam(color);
+                    this.checkCircleHit(color);
+                },
+                
+                activateBeam(color) {
+                    this.lightBeams[color] = true;
+                    setTimeout(() => {
+                        this.lightBeams[color] = false;
+                    }, 200);
+                },
+                
+                spawnCircle() {
+                    if (this.currentScreen !== 'game') return;
+                    
+                    const nextColor = this.expectedSequence[this.currentSequenceIndex];
+                    
+                    const circle = {
+                        id: this.circleIdCounter++,
+                        color: nextColor,
+                        x: Math.random() * (window.innerWidth - 100) + 50,
+                        y: Math.random() * (window.innerHeight - 300) + 100,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: (Math.random() - 0.5) * 2,
+                        timeout: Date.now() + this.gameSettings.circleTimeout
+                    };
+                    
+                    this.activeCircles.push(circle);
+                },
+                
+                updateControlCircles() {
+                    const speed = 3;
+                    const margin = 60;
+                    const groupWidth = 260; // 3 circles + spacing
+                    
+                    this.controlGroupPosition.x += this.controlGroupPosition.direction * speed;
+                    
+                    if (this.controlGroupPosition.x <= margin) {
+                        this.controlGroupPosition.x = margin;
+                        this.controlGroupPosition.direction = 1;
+                    } else if (this.controlGroupPosition.x >= window.innerWidth - margin - groupWidth) {
+                        this.controlGroupPosition.x = window.innerWidth - margin - groupWidth;
+                        this.controlGroupPosition.direction = -1;
+                    }
+                },
+                
+                updateFloatingCircles() {
+                    const now = Date.now();
+                    
+                    this.activeCircles = this.activeCircles.filter(circle => {
+                        // Remove timed out circles
+                        if (now > circle.timeout) {
+                            return false;
+                        }
+                        
+                        // Update position
+                        circle.x += circle.vx;
+                        circle.y += circle.vy;
+                        
+                        // Bounce off walls
+                        if (circle.x <= 20 || circle.x >= window.innerWidth - 60) {
+                            circle.vx *= -1;
+                            circle.x = Math.max(20, Math.min(window.innerWidth - 60, circle.x));
+                        }
+                        if (circle.y <= 20 || circle.y >= window.innerHeight - 200) {
+                            circle.vy *= -1;
+                            circle.y = Math.max(20, Math.min(window.innerHeight - 200, circle.y));
+                        }
+                        
+                        return true;
+                    });
+                },
+                
+                checkCircleHit(color) {
+                    // Calculate control circle position based on color
+                    let controlX;
+                    switch (color) {
+                        case 'blue':
+                            controlX = this.controlGroupPosition.x + 30; // Center of blue circle
+                            break;
+                        case 'yellow':
+                            controlX = this.controlGroupPosition.x + 130; // Center of yellow circle
+                            break;
+                        case 'purple':
+                            controlX = this.controlGroupPosition.x + 230; // Center of purple circle
+                            break;
+                        default:
+                            return;
+                    }
+                    
+                    const controlCenterY = window.innerHeight - 90; // Bottom position
+                    
+                    const circleIndex = this.activeCircles.findIndex(circle => {
+                        if (circle.color !== color) return false;
+                        
+                        const circleCenterX = circle.x + 20; // Circle is 40px wide
+                        const circleCenterY = circle.y + 20;
+                        
+                        const distance = Math.sqrt(
+                            Math.pow(circleCenterX - controlX, 2) + 
+                            Math.pow(circleCenterY - controlCenterY, 2)
+                        );
+                        
+                        return distance <= 100; // Hit radius
+                    });
+                    
+                    if (circleIndex !== -1) {
+                        const circle = this.activeCircles[circleIndex];
+                        
+                        // Check if this is the correct sequence
+                        if (this.expectedSequence[this.currentSequenceIndex] === color) {
+                            this.activeCircles.splice(circleIndex, 1);
+                            this.score += 10;
+                            
+                            this.triforceProgress++;
+                            this.currentSequenceIndex++;
+                            
+                            if (this.currentSequenceIndex >= this.expectedSequence.length) {
+                                this.completeTriforce();
+                            }
+                            
+                            console.log(`Hit ${color} circle! Progress: ${this.triforceProgress}/3`);
+                        } else {
+                            console.log(`Wrong sequence! Expected: ${this.expectedSequence[this.currentSequenceIndex]}, got: ${color}`);
+                        }
+                    }
+                },
+                
+                completeTriforce() {
+                    this.triforceComplete = true;
+                    this.triforceCompletions++;
+                    this.score += 30;
+                    
+                    setTimeout(() => {
+                        this.triforceComplete = false;
+                        this.triforceProgress = 0;
+                        this.currentSequenceIndex = 0;
+                    }, 2000);
+                },
+                
+                
+                getCircleColor(color) {
+                    switch (color) {
+                        case 'blue':
+                            return '#00ffff';
+                        case 'yellow':
+                            return '#ffff00';
+                        case 'purple':
+                            return '#ff00ff';
+                        default:
+                            return '#ffffff';
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
